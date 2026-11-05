@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.callreminder.app.ScheduleMatchTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-05T08:52:47" hostname="LAPTOP-1E7LL76H" time="0.17">
+  <properties/>
+  <testcase name="testSameDayScheduleMatching" classname="com.callreminder.app.ScheduleMatchTest" time="0.107"/>
+  <testcase name="testPrivateAndInvalidNumberDetection" classname="com.callreminder.app.ScheduleMatchTest" time="0.048"/>
+  <testcase name="testDisabledScheduleDoesNotMatch" classname="com.callreminder.app.ScheduleMatchTest" time="0.012"/>
+  <testcase name="testOvernightScheduleMatching" classname="com.callreminder.app.ScheduleMatchTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">CallReminder</string>
+    <string name="channel_service_name">Call Monitoring Service</string>
+    <string name="channel_service_desc">Persistent notification to keep auto-reply active</string>
+    <string name="channel_alerts_name">Call Auto-Reply Alerts</string>
+    <string name="channel_alerts_desc">Notifies you when an automated SMS reply is sent to an incoming caller</string>
+</resources>
