@@ -16,14 +16,18 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.callreminder.app.CallReminderApp
 import com.callreminder.app.R
-import com.callreminder.app.telephony.CallHandler
+import com.callreminder.app.telephony.CallStateManager
 import com.callreminder.app.ui.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class CallMonitorService : Service() {
 
     private var telephonyManager: TelephonyManager? = null
     private var legacyListener: PhoneStateListener? = null
     private var modernCallback: Any? = null // TelephonyCallback on API 31+
+    private val serviceScope = CoroutineScope(Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -62,8 +66,13 @@ class CallMonitorService : Service() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val callback = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
                     override fun onCallStateChanged(state: Int) {
-                        if (state == TelephonyManager.CALL_STATE_RINGING) {
-                            Log.d(TAG, "Modern TelephonyCallback: Call ringing detected")
+                        Log.d(TAG, "TelephonyCallback: state changed to $state")
+                        serviceScope.launch {
+                            CallStateManager.onTelephonyCallbackStateChanged(
+                                applicationContext,
+                                state,
+                                null
+                            )
                         }
                     }
                 }
@@ -74,9 +83,13 @@ class CallMonitorService : Service() {
                 val listener = object : PhoneStateListener() {
                     @Deprecated("Deprecated in Java")
                     override fun onCallStateChanged(state: Int, phoneNumber: String?) {
-                        if (state == TelephonyManager.CALL_STATE_RINGING && !phoneNumber.isNullOrBlank()) {
-                            Log.d(TAG, "Legacy PhoneStateListener: Call ringing from $phoneNumber")
-                            CallHandler.handleIncomingCall(applicationContext, phoneNumber)
+                        Log.d(TAG, "Legacy PhoneStateListener: state changed to $state, number=$phoneNumber")
+                        serviceScope.launch {
+                            CallStateManager.onTelephonyCallbackStateChanged(
+                                applicationContext,
+                                state,
+                                phoneNumber
+                            )
                         }
                     }
                 }
@@ -111,22 +124,22 @@ class CallMonitorService : Service() {
     }
 
     private fun buildForegroundNotification(): Notification {
-        val openAppIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+        val launchIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,
-            openAppIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            launchIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         return NotificationCompat.Builder(this, CallReminderApp.CHANNEL_SERVICE_ID)
             .setContentTitle("CallReminder Active")
-            .setContentText("Monitoring incoming calls for auto-reply schedules")
+            .setContentText("Monitoring incoming calls for scheduled auto-replies")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setOngoing(true)
             .setContentIntent(pendingIntent)
+            .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .build()
@@ -137,21 +150,21 @@ class CallMonitorService : Service() {
         private const val NOTIFICATION_ID = 1001
 
         fun startMonitoringService(context: Context) {
-            val serviceIntent = Intent(context, CallMonitorService::class.java)
             try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    ContextCompat.startForegroundService(context, serviceIntent)
-                } else {
-                    context.startService(serviceIntent)
-                }
+                val serviceIntent = Intent(context, CallMonitorService::class.java)
+                ContextCompat.startForegroundService(context, serviceIntent)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start CallMonitorService foreground", e)
+                Log.e(TAG, "Failed to start CallMonitorService", e)
             }
         }
 
         fun stopMonitoringService(context: Context) {
-            val serviceIntent = Intent(context, CallMonitorService::class.java)
-            context.stopService(serviceIntent)
+            try {
+                val serviceIntent = Intent(context, CallMonitorService::class.java)
+                context.stopService(serviceIntent)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to stop CallMonitorService", e)
+            }
         }
     }
 }

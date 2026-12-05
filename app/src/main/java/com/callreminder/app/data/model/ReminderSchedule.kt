@@ -1,30 +1,44 @@
 package com.callreminder.app.data.model
 
 import kotlinx.serialization.Serializable
-import java.time.DayOfWeek
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @Serializable
+enum class ReplyType {
+    TEXT_SMS,
+    VOICE_MMS,
+    VOICE_AUDIO_LINK
+}
+
+@Serializable
 data class ReminderSchedule(
     val id: String = UUID.randomUUID().toString(),
     val title: String,
-    val smsMessage: String,
-    val startHour: Int,
-    val startMinute: Int,
-    val endHour: Int,
-    val endMinute: Int,
+    val smsMessage: String = "",
+    val startHour: Int = 9,
+    val startMinute: Int = 0,
+    val endHour: Int = 17,
+    val endMinute: Int = 0,
     val activeDays: List<Int> = listOf(1, 2, 3, 4, 5), // 1=Monday .. 7=Sunday (ISO-8601 DayOfWeek.value)
     val isEnabled: Boolean = true,
-    val simSlotIndex: Int = -1 // -1 = System Default SIM, 0 = SIM 1, 1 = SIM 2
+    val simSlotIndex: Int = -1, // -1 = System Default SIM, 0 = SIM 1, 1 = SIM 2
+    val replyType: ReplyType = ReplyType.TEXT_SMS,
+    val voiceFilePath: String? = null,
+    val voiceFileName: String? = null,
+    val voiceDurationSeconds: Int = 0,
+    val audioShareLink: String? = null
 ) {
     val startTime: LocalTime
         get() = LocalTime.of(startHour, startMinute)
 
     val endTime: LocalTime
         get() = LocalTime.of(endHour, endMinute)
+
+    val isVoice: Boolean
+        get() = replyType == ReplyType.VOICE_MMS || replyType == ReplyType.VOICE_AUDIO_LINK
 
     /**
      * Determines whether this schedule is active for a given LocalDateTime.
@@ -45,9 +59,6 @@ data class ReminderSchedule(
             dayMatches && timeMatches
         } else {
             // Overnight range spanning into the next morning
-            // Two cases:
-            // 1. Current time is >= startTime: today must be an active day
-            // 2. Current time is <= endTime: yesterday must be an active day
             val yesterday = if (currentDay == 1) 7 else currentDay - 1
 
             if (!currentTime.isBefore(startTime)) {
@@ -75,5 +86,11 @@ data class ReminderSchedule(
         return activeDays.sorted().mapNotNull { dayNum ->
             if (dayNum in 1..7) dayNames[dayNum - 1] else null
         }.joinToString(", ")
+    }
+
+    fun formattedDuration(): String {
+        val m = voiceDurationSeconds / 60
+        val s = voiceDurationSeconds % 60
+        return String.format("%d:%02d", m, s)
     }
 }

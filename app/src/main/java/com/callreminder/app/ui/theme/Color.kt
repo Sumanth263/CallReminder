@@ -2,46 +2,33 @@ package com.callreminder.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Theme Palette
-val PrimaryLight = Color(0xFF1D4ED8) // Deep Blue
-val OnPrimaryLight = Color(0xFFFFFFFF)
-val PrimaryContainerLight = Color(0xFFDBEAFE)
-val OnPrimaryContainerLight = Color(0xFF1E3A8A)
+// Deep Navy/Black Background Palette
+val DeepNavyBlack = Color(0xFF090D16)       // Primary screen background
+val DarkCardSurface = Color(0xFF121724)     // Dark grey card background
+val DarkCardElevated = Color(0xFF192032)    // Slightly raised cards / message bubbles
+val SubtleCardBorder = Color(0xFF1F293D)    // Subtle card border
+val SubtleCardBorderLight = Color(0xFF2C3954) // Border when highlighted or active
 
-val SecondaryLight = Color(0xFF0D9488) // Teal
-val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFCCFBF1)
-val OnSecondaryContainerLight = Color(0xFF115E59)
+// Text Hierarchy
+val TextPrimaryWhite = Color(0xFFF8FAFC)    // Pure white primary text
+val TextSecondaryMuted = Color(0xFF94A3B8)  // Muted grey secondary text
+val TextTertiaryDark = Color(0xFF64748B)    // Dimmed grey hints / icons
 
-val TertiaryLight = Color(0xFF4F46E5) // Indigo
-val BackgroundLight = Color(0xFFF8FAFC)
-val OnBackgroundLight = Color(0xFF0F172A)
-val SurfaceLight = Color(0xFFFFFFFF)
-val OnSurfaceLight = Color(0xFF0F172A)
-val SurfaceVariantLight = Color(0xFFF1F5F9)
-val OnSurfaceVariantLight = Color(0xFF475569)
-val OutlineLight = Color(0xFFCBD5E1)
+// Purple & Lavender Accent (Buttons, switches, selected navigation items)
+val AccentPurple = Color(0xFF8B5CF6)        // Main purple accent for buttons, switches, FAB
+val AccentPurpleDark = Color(0xFF7C3AED)    // Darker purple for pressed states
+val AccentLavender = Color(0xFFA78BFA)      // Lavender for icons, badges, selected nav items
+val AccentLavenderLight = Color(0xFFDDD6FE) // Light lavender for text on purple
+val AccentPurpleContainer = Color(0xFF271C48) // Container background for purple badges
+val AccentPurpleSubtle = Color(0x268B5CF6)  // 15% purple tint
 
-// Dark Theme Palette
-val PrimaryDark = Color(0xFF60A5FA)
-val OnPrimaryDark = Color(0xFF172554)
-val PrimaryContainerDark = Color(0xFF1E3A8A)
-val OnPrimaryContainerDark = Color(0xFFDBEAFE)
-
-val SecondaryDark = Color(0xFF2DD4BF)
-val OnSecondaryDark = Color(0xFF042F2E)
-val SecondaryContainerDark = Color(0xFF115E59)
-val OnSecondaryContainerDark = Color(0xFFCCFBF1)
-
-val TertiaryDark = Color(0xFF818CF8)
-val BackgroundDark = Color(0xFF0F172A)
-val OnBackgroundDark = Color(0xFFF8FAFC)
-val SurfaceDark = Color(0xFF1E293B)
-val OnSurfaceDark = Color(0xFFF8FAFC)
-val SurfaceVariantDark = Color(0xFF334155)
-val OnSurfaceVariantDark = Color(0xFF94A3B8)
-val OutlineDark = Color(0xFF475569)
-
+// Status Semantic Colors
 val SuccessGreen = Color(0xFF10B981)
+val SuccessGreenContainer = Color(0x1F10B981)
 val WarningAmber = Color(0xFFF59E0B)
+val WarningAmberContainer = Color(0x1FF59E0B)
 val ErrorRed = Color(0xFFEF4444)
+val ErrorRedContainer = Color(0x1FEF4444)
+val InfoBlue = Color(0xFF38BDF8)
+val InfoBlueContainer = Color(0x1F38BDF8)
+val InfoBlueSubtle = Color(0x2638BDF8)

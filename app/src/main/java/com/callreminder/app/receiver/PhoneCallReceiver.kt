@@ -6,7 +6,7 @@ import android.content.Intent
 import android.telephony.TelephonyManager
 import android.util.Log
 import com.callreminder.app.service.CallMonitorService
-import com.callreminder.app.telephony.CallHandler
+import com.callreminder.app.telephony.CallStateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -26,24 +26,18 @@ class PhoneCallReceiver : BroadcastReceiver() {
 
             TelephonyManager.ACTION_PHONE_STATE_CHANGED -> {
                 val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE)
-                Log.d(TAG, "Telephony state changed: $state")
+                @Suppress("DEPRECATION")
+                val incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
+                Log.i(TAG, "Phone state changed broadcast: state=$state, number=$incomingNumber")
 
-                if (state == TelephonyManager.EXTRA_STATE_RINGING) {
-                    @Suppress("DEPRECATION")
-                    val incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
-                    Log.i(TAG, "Incoming call detected (RINGING). Number extra: $incomingNumber")
-
-                    // Use goAsync() so background receiver isn't killed before SMS is dispatched
-                    val pendingResult = goAsync()
-                    val scope = CoroutineScope(Dispatchers.IO)
-                    scope.launch {
-                        try {
-                            CallHandler.handleIncomingCall(context, incomingNumber, this)
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error handling incoming call in receiver", e)
-                        } finally {
-                            pendingResult.finish()
-                        }
+                val pendingResult = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        CallStateManager.onBroadcastStateChanged(context, state, incomingNumber)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error processing phone state transition", e)
+                    } finally {
+                        pendingResult.finish()
                     }
                 }
             }

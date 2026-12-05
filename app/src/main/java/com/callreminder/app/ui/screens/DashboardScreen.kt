@@ -1,12 +1,15 @@
 package com.callreminder.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Rule
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -20,11 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.callreminder.app.data.model.CallActivityLog
-import com.callreminder.app.data.model.ReminderSchedule
+import com.callreminder.app.data.model.DeliveryMethod
 import com.callreminder.app.data.model.ReplyStatus
-import com.callreminder.app.ui.theme.ErrorRed
-import com.callreminder.app.ui.theme.SuccessGreen
-import com.callreminder.app.ui.theme.WarningAmber
+import com.callreminder.app.data.model.ReplyType
+import com.callreminder.app.ui.theme.*
 import com.callreminder.app.ui.viewmodel.MainViewModel
 
 @Composable
@@ -46,16 +48,19 @@ fun DashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .background(DeepNavyBlack)
             .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(vertical = 16.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // Permissions Missing Alert
         if (missingPermissions.isNotEmpty()) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    shape = RoundedCornerShape(16.dp)
+                Surface(
+                    color = ErrorRedContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
@@ -66,46 +71,45 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Default.Warning,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
+                                tint = ErrorRed,
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Permissions Required",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onErrorContainer
+                                color = TextPrimaryWhite
                             )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "To detect incoming callers and send automated SMS replies, CallReminder requires Phone, Call Log, and SMS permissions.",
+                            text = "To detect incoming calls and send automated replies, CallReminder requires Phone, Call Log, and SMS permissions.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer
+                            color = TextSecondaryMuted
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Button(
                             onClick = onRequestPermissions,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError
+                                containerColor = ErrorRed,
+                                contentColor = Color.White
                             ),
-                            shape = RoundedCornerShape(8.dp)
+                            shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Grant Required Permissions")
+                            Text("Grant Permissions", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
         }
 
-        // Master Service Control Card
+        // Global Automatic-Reply Master Switch Card
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (settings.isMasterEnabled) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
-                ),
+            Surface(
+                color = DarkCardSurface,
                 shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, SubtleCardBorder),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -119,68 +123,102 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Status pill / badge
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(
+                                        if (settings.isMasterEnabled) SuccessGreenContainer
+                                        else DarkCardElevated
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(10.dp)
+                                        .size(8.dp)
                                         .clip(CircleShape)
-                                        .background(if (settings.isMasterEnabled) SuccessGreen else Color.Gray)
+                                        .background(if (settings.isMasterEnabled) SuccessGreen else TextTertiaryDark)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (settings.isMasterEnabled) "AUTO-REPLY ACTIVE" else "AUTO-REPLY PAUSED",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp,
-                                    color = if (settings.isMasterEnabled) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                    letterSpacing = 0.8.sp,
+                                    color = if (settings.isMasterEnabled) SuccessGreen else TextSecondaryMuted
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Call Auto-Reply Service",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold
+                                text = "Auto-Reply Service",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = TextPrimaryWhite
                             )
                         }
+
                         Switch(
                             checked = settings.isMasterEnabled,
-                            onCheckedChange = { viewModel.setMasterEnabled(it) }
+                            onCheckedChange = { viewModel.setMasterEnabled(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = AccentPurple,
+                                uncheckedThumbColor = TextTertiaryDark,
+                                uncheckedTrackColor = DarkCardElevated,
+                                uncheckedBorderColor = SubtleCardBorder
+                            )
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(color = SubtleCardBorder, thickness = 1.dp)
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Live Status Subtext
+                    // Detailed Live Status
                     if (!settings.isMasterEnabled) {
-                        Text(
-                            text = "Auto-reply is currently turned off. Incoming calls will not receive automated text replies.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else if (activeSchedule != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.PauseCircle,
+                                contentDescription = null,
+                                tint = TextSecondaryMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Auto-reply is paused. Incoming calls will not receive automated text replies.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondaryMuted
+                            )
+                        }
+                    } else if (activeSchedule != null) {
+                        Row(verticalAlignment = Alignment.Top) {
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = null,
                                 tint = SuccessGreen,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(18.dp).padding(top = 2.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
+                                val currentRule = activeSchedule
                                 Text(
-                                    text = "Current Active Rule: ${activeSchedule?.title}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    text = "Active Rule: ${currentRule?.title}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimaryWhite
                                 )
+                                val scheduleDetail = when (currentRule?.replyType) {
+                                    ReplyType.VOICE_MMS -> "${currentRule.formattedTimeRange()} • Voice MMS (${currentRule.voiceFileName ?: "Recorded Message"})"
+                                    ReplyType.VOICE_AUDIO_LINK -> "${currentRule.formattedTimeRange()} • Voice Link (${currentRule.voiceFileName ?: "Recorded Message"})"
+                                    else -> "${currentRule?.formattedTimeRange()} • \"${currentRule?.smsMessage}\""
+                                }
                                 Text(
-                                    text = "${activeSchedule?.formattedTimeRange()} • \"${activeSchedule?.smsMessage}\"",
+                                    text = scheduleDetail,
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = TextSecondaryMuted
                                 )
                             }
                         }
@@ -189,14 +227,14 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Default.Schedule,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
+                                tint = AccentLavender,
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "No schedule active right now. Outside configured hours.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = TextSecondaryMuted
                             )
                         }
                     }
@@ -204,112 +242,158 @@ fun DashboardScreen(
             }
         }
 
-        // Stats Row
+        // Stats Row: Active Schedules & Replies Today
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 StatCard(
-                    title = "Active Rules",
+                    title = "Active Schedules",
                     value = "${schedules.count { it.isEnabled }} of ${schedules.size}",
+                    subtitle = "Tap to manage",
                     icon = Icons.AutoMirrored.Filled.Rule,
+                    accentColor = AccentLavender,
                     modifier = Modifier.weight(1f),
                     onClick = onNavigateToSchedules
                 )
                 StatCard(
                     title = "Replies Today",
                     value = todayReplies.toString(),
+                    subtitle = "Tap for history",
                     icon = Icons.Default.Sms,
+                    accentColor = SuccessGreen,
                     modifier = Modifier.weight(1f),
                     onClick = onNavigateToHistory
                 )
             }
         }
 
-        // Quick Navigation Buttons
+        // Action Buttons: New Schedule & Guide
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedButton(
+                Button(
                     onClick = onCreateSchedule,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = AccentPurple,
+                        contentColor = Color.White
+                    )
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("New Schedule")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "New Schedule",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
                 }
+
                 OutlinedButton(
                     onClick = onNavigateToGuide,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, SubtleCardBorder),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = TextPrimaryWhite
+                    )
                 ) {
-                    Icon(imageVector = Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("OS Policies")
+                    Icon(
+                        imageVector = Icons.Default.HelpOutline,
+                        contentDescription = null,
+                        tint = AccentLavender,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Policies",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp
+                    )
                 }
             }
         }
 
-        // Recent Activity Preview Section
+        // Recent Activity Section
         item {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Recent Activity",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimaryWhite
                 )
-                TextButton(onClick = onNavigateToHistory) {
-                    Text("View All (${logs.size})")
+                if (logs.isNotEmpty()) {
+                    Text(
+                        text = "View All",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AccentLavender,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clickable { onNavigateToHistory() }
+                            .padding(4.dp)
+                    )
                 }
             }
         }
 
         if (logs.isEmpty()) {
             item {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+                Surface(
+                    color = DarkCardSurface,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, SubtleCardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp),
+                            .padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = Icons.Default.History,
+                            imageVector = Icons.Default.CallReceived,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = TextTertiaryDark,
                             modifier = Modifier.size(36.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No call activity recorded yet",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "No Calls Processed Yet",
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimaryWhite,
+                            fontSize = 15.sp
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "When incoming calls arrive during scheduled hours, auto-replies will appear here.",
+                            text = "Recent incoming calls and auto-reply actions will appear here.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
+                            color = TextSecondaryMuted
                         )
                     }
                 }
             }
         } else {
-            val previewLogs = logs.take(3)
-            items(previewLogs.size) { index ->
-                val log = previewLogs[index]
-                ActivityLogMiniItem(log = log)
+            items(logs.take(5), key = { it.id }) { log ->
+                DashboardActivityItem(log = log)
             }
         }
     }
@@ -319,20 +403,19 @@ fun DashboardScreen(
 fun StatCard(
     title: String,
     value: String,
+    subtitle: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accentColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier.clickable { onClick() },
+    Surface(
+        color = DarkCardSurface,
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        border = BorderStroke(1.dp, SubtleCardBorder),
+        modifier = modifier.clickable { onClick() }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -340,80 +423,219 @@ fun StatCard(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondaryMuted,
+                    fontWeight = FontWeight.Medium
                 )
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(accentColor.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = accentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimaryWhite
             )
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = TextTertiaryDark
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = TextTertiaryDark,
+                    modifier = Modifier.size(10.dp)
+                )
+            }
         }
     }
 }
 
 @Composable
-fun ActivityLogMiniItem(log: CallActivityLog) {
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+fun DashboardActivityItem(log: CallActivityLog) {
+    Surface(
+        color = DarkCardSurface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, SubtleCardBorder),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val (icon, color) = when (log.status) {
-                ReplyStatus.SENT_SUCCESS -> Icons.Default.CheckCircle to SuccessGreen
-                ReplyStatus.FAILED_SMS_ERROR -> Icons.Default.Error to ErrorRed
-                ReplyStatus.SKIPPED_OUTSIDE_SCHEDULE -> Icons.Default.Schedule to MaterialTheme.colorScheme.outline
-                ReplyStatus.SKIPPED_PRIVATE_NUMBER -> Icons.Default.VisibilityOff to WarningAmber
-                ReplyStatus.SKIPPED_DUPLICATE_CALL -> Icons.Default.FilterList to MaterialTheme.colorScheme.outline
-                ReplyStatus.SERVICE_DISABLED -> Icons.Default.PauseCircle to MaterialTheme.colorScheme.outline
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    log.isSuccess -> SuccessGreenContainer
+                                    log.status == ReplyStatus.SKIPPED_CALL_ANSWERED -> AccentPurpleSubtle
+                                    log.isFailed -> ErrorRedContainer
+                                    else -> DarkCardElevated
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                log.isSuccess -> if (log.isVoice) Icons.Default.GraphicEq else Icons.Default.Send
+                                log.status == ReplyStatus.SKIPPED_CALL_ANSWERED -> Icons.Default.PhoneCallback
+                                log.isFailed -> Icons.Default.ErrorOutline
+                                else -> Icons.Default.CallMissed
+                            },
+                            contentDescription = null,
+                            tint = when {
+                                log.isSuccess -> SuccessGreen
+                                log.status == ReplyStatus.SKIPPED_CALL_ANSWERED -> AccentLavender
+                                log.isFailed -> ErrorRed
+                                else -> TextSecondaryMuted
+                            },
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = log.callerNumber,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            color = TextPrimaryWhite
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = log.formattedRelativeDate(),
+                                fontSize = 12.sp,
+                                color = TextSecondaryMuted
+                            )
+                            if (log.isVoice) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Surface(
+                                    color = if (log.deliveryMethod == DeliveryMethod.MMS) AccentPurpleSubtle else InfoBlueSubtle,
+                                    shape = RoundedCornerShape(4.dp)
+                                ) {
+                                    Text(
+                                        text = if (log.deliveryMethod == DeliveryMethod.MMS) "MMS" else "Link",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (log.deliveryMethod == DeliveryMethod.MMS) AccentLavender else InfoBlue,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Delivery Status Badge
+                StatusBadge(status = log.status, deliveryMethod = log.deliveryMethod)
             }
 
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = log.callerNumber,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+            if (log.isVoice && !log.voiceFileName.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Audiotrack,
+                        contentDescription = null,
+                        tint = AccentLavender,
+                        modifier = Modifier.size(13.dp)
                     )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = log.formattedTimeOnly(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "${log.voiceFileName} (${log.formattedDuration()})",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = TextPrimaryWhite
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
+            }
+
+            if (!log.messageSent.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    color = DarkCardElevated,
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (log.deliveryMethod == DeliveryMethod.AUDIO_LINK) "Link: \"${log.messageSent}\"" else "\"${log.messageSent}\"",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondaryMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+            if (log.detailMessage.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = log.detailMessage,
-                    style = MaterialTheme.typography.bodySmall,
+                    fontSize = 11.sp,
+                    color = if (log.isFailed) ErrorRed else TextTertiaryDark,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
+    }
+}
+
+@Composable
+fun StatusBadge(
+    status: ReplyStatus,
+    deliveryMethod: DeliveryMethod = DeliveryMethod.SMS
+) {
+    val (label, bg, fg) = when (status) {
+        ReplyStatus.SENT_SUCCESS -> when (deliveryMethod) {
+            DeliveryMethod.MMS -> Triple("MMS Sent", SuccessGreenContainer, SuccessGreen)
+            DeliveryMethod.AUDIO_LINK -> Triple("Link Sent", SuccessGreenContainer, SuccessGreen)
+            DeliveryMethod.SMS -> Triple("SMS Sent", SuccessGreenContainer, SuccessGreen)
+        }
+        ReplyStatus.SENDING_PENDING -> Triple("Sending...", AccentPurpleContainer, AccentLavender)
+        ReplyStatus.SKIPPED_CALL_ANSWERED -> Triple("Answered", DarkCardElevated, AccentLavender)
+        ReplyStatus.SKIPPED_OUTSIDE_SCHEDULE -> Triple("Off Hours", DarkCardElevated, TextSecondaryMuted)
+        ReplyStatus.SKIPPED_PRIVATE_NUMBER -> Triple("Private ID", WarningAmberContainer, WarningAmber)
+        ReplyStatus.SKIPPED_DUPLICATE_CALL -> Triple("Duplicate", DarkCardElevated, TextTertiaryDark)
+        ReplyStatus.SKIPPED_NO_PERMISSION -> Triple("No Permission", WarningAmberContainer, WarningAmber)
+        ReplyStatus.SKIPPED_UNVERIFIED_CALL -> Triple("Skipped", DarkCardElevated, TextSecondaryMuted)
+        ReplyStatus.FAILED_SMS_ERROR -> Triple("SMS Failed", ErrorRedContainer, ErrorRed)
+        ReplyStatus.FAILED_MMS_ERROR -> Triple("MMS Failed", ErrorRedContainer, ErrorRed)
+        ReplyStatus.FAILED_VOICE_FILE_MISSING -> Triple("Audio Missing", ErrorRedContainer, ErrorRed)
+        ReplyStatus.SERVICE_DISABLED -> Triple("Service Paused", DarkCardElevated, TextTertiaryDark)
+    }
+
+    Surface(
+        color = bg,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+        )
     }
 }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="voice_recordings" path="voice_recordings/" />
+    <cache-path name="mms_pdus" path="mms_pdus/" />
+    <external-files-path name="ext_voice_recordings" path="voice_recordings/" />
+</paths>

@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
 
+    <!-- Voice Recording Permission -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Background execution & boot persistence -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -18,6 +21,9 @@
     <!-- Feature flags -->
     <uses-feature
         android:name="android.hardware.telephony"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
 
     <application
@@ -52,7 +58,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Broadcast receiver for SMS sent & delivery feedback -->
+        <!-- Broadcast receiver for SMS & MMS sent & delivery feedback -->
         <receiver
             android:name=".receiver.SmsDeliveryReceiver"
             android:enabled="true"
@@ -60,6 +66,7 @@
             <intent-filter>
                 <action android:name="com.callreminder.app.SMS_SENT" />
                 <action android:name="com.callreminder.app.SMS_DELIVERED" />
+                <action android:name="com.callreminder.app.MMS_SENT" />
             </intent-filter>
         </receiver>
 
@@ -73,6 +80,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Monitors incoming calls during scheduled time windows to trigger automated SMS replies." />
         </service>
+
+        <!-- FileProvider for MMS PDU and Voice Attachment sharing -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 </manifest>

@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Dashboard
@@ -19,13 +20,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.callreminder.app.data.model.ReminderSchedule
 import com.callreminder.app.ui.screens.DashboardScreen
 import com.callreminder.app.ui.screens.HistoryScreen
 import com.callreminder.app.ui.screens.PoliciesGuideScreen
 import com.callreminder.app.ui.screens.ScheduleEditSheet
 import com.callreminder.app.ui.screens.ScheduleListScreen
-import com.callreminder.app.ui.theme.CallReminderTheme
+import com.callreminder.app.ui.theme.*
 import com.callreminder.app.ui.viewmodel.MainViewModel
 import com.callreminder.app.ui.viewmodel.ViewModelFactory
 
@@ -56,7 +59,7 @@ enum class NavigationTab(val label: String, val icon: androidx.compose.ui.graphi
     DASHBOARD("Dashboard", Icons.Default.Dashboard),
     SCHEDULES("Schedules", Icons.Default.Schedule),
     HISTORY("History", Icons.Default.History),
-    GUIDE("Policies", Icons.AutoMirrored.Filled.MenuBook)
+    POLICIES("Policies", Icons.AutoMirrored.Filled.MenuBook)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -89,28 +92,55 @@ fun MainAppScreen(viewModel: MainViewModel) {
     }
 
     Scaffold(
+        containerColor = DeepNavyBlack,
         topBar = {
             TopAppBar(
                 title = {
                     Text(
                         text = "CallReminder",
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = TextPrimaryWhite
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground
+                    containerColor = DeepNavyBlack,
+                    titleContentColor = TextPrimaryWhite
                 )
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = DeepNavyBlack,
+                contentColor = TextSecondaryMuted,
+                tonalElevation = 0.dp
+            ) {
                 NavigationTab.values().forEach { tab ->
+                    val isSelected = currentTab == tab
                     NavigationBarItem(
-                        selected = currentTab == tab,
+                        selected = isSelected,
                         onClick = { currentTab = tab },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label) }
+                        icon = {
+                            Icon(
+                                imageVector = tab.icon,
+                                contentDescription = tab.label,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = tab.label,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 12.sp
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = AccentLavender,
+                            selectedTextColor = AccentLavender,
+                            indicatorColor = AccentPurpleContainer,
+                            unselectedIconColor = TextTertiaryDark,
+                            unselectedTextColor = TextTertiaryDark
+                        )
                     )
                 }
             }
@@ -120,7 +150,7 @@ fun MainAppScreen(viewModel: MainViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            color = MaterialTheme.colorScheme.background
+            color = DeepNavyBlack
         ) {
             when (currentTab) {
                 NavigationTab.DASHBOARD -> DashboardScreen(
@@ -128,7 +158,7 @@ fun MainAppScreen(viewModel: MainViewModel) {
                     onRequestPermissions = { requestPermissions() },
                     onNavigateToSchedules = { currentTab = NavigationTab.SCHEDULES },
                     onNavigateToHistory = { currentTab = NavigationTab.HISTORY },
-                    onNavigateToGuide = { currentTab = NavigationTab.GUIDE },
+                    onNavigateToGuide = { currentTab = NavigationTab.POLICIES },
                     onCreateSchedule = {
                         editingSchedule = null
                         isSheetOpen = true
@@ -151,7 +181,7 @@ fun MainAppScreen(viewModel: MainViewModel) {
                     viewModel = viewModel
                 )
 
-                NavigationTab.GUIDE -> PoliciesGuideScreen()
+                NavigationTab.POLICIES -> PoliciesGuideScreen()
             }
         }
     }
@@ -160,7 +190,10 @@ fun MainAppScreen(viewModel: MainViewModel) {
     if (isSheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { isSheetOpen = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = DarkCardSurface,
+            contentColor = TextPrimaryWhite,
+            scrimColor = DeepNavyBlack.copy(alpha = 0.75f)
         ) {
             ScheduleEditSheet(
                 initialSchedule = editingSchedule,

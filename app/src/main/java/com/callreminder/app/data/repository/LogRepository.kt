@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.callreminder.app.data.model.CallActivityLog
+import com.callreminder.app.data.model.ReplyStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -33,6 +34,10 @@ class LogRepository(private val context: Context) {
         return logsFlow.first()
     }
 
+    suspend fun getLog(id: String): CallActivityLog? {
+        return getLogsList().firstOrNull { it.id == id }
+    }
+
     suspend fun addLog(log: CallActivityLog) {
         context.dataStore.edit { preferences ->
             val currentList = try {
@@ -53,6 +58,47 @@ class LogRepository(private val context: Context) {
             }
 
             preferences[LOGS_KEY] = json.encodeToString(trimmedList)
+        }
+    }
+
+    suspend fun updateLogStatus(id: String, status: ReplyStatus, detailMessage: String) {
+        context.dataStore.edit { preferences ->
+            val currentList = try {
+                val jsonString = preferences[LOGS_KEY] ?: "[]"
+                json.decodeFromString<List<CallActivityLog>>(jsonString).toMutableList()
+            } catch (e: Exception) {
+                mutableListOf()
+            }
+
+            val index = currentList.indexOfFirst { it.id == id }
+            if (index >= 0) {
+                val existing = currentList[index]
+                currentList[index] = existing.copy(
+                    status = status,
+                    detailMessage = detailMessage
+                )
+                preferences[LOGS_KEY] = json.encodeToString(currentList)
+            }
+        }
+    }
+
+    suspend fun appendLogDetail(id: String, suffix: String) {
+        context.dataStore.edit { preferences ->
+            val currentList = try {
+                val jsonString = preferences[LOGS_KEY] ?: "[]"
+                json.decodeFromString<List<CallActivityLog>>(jsonString).toMutableList()
+            } catch (e: Exception) {
+                mutableListOf()
+            }
+
+            val index = currentList.indexOfFirst { it.id == id }
+            if (index >= 0) {
+                val existing = currentList[index]
+                currentList[index] = existing.copy(
+                    detailMessage = existing.detailMessage + suffix
+                )
+                preferences[LOGS_KEY] = json.encodeToString(currentList)
+            }
         }
     }
 
