@@ -9,6 +9,7 @@ import java.util.UUID
 
 @Serializable
 enum class DeliveryMethod {
+    VOBIZ_VOICE,
     SMS,
     MMS,
     AUDIO_LINK
@@ -68,7 +69,7 @@ data class CallActivityLog(
                 status == ReplyStatus.FAILED_VOICE_FILE_MISSING
 
     val isVoice: Boolean
-        get() = deliveryMethod == DeliveryMethod.MMS || deliveryMethod == DeliveryMethod.AUDIO_LINK
+        get() = deliveryMethod == DeliveryMethod.VOBIZ_VOICE || deliveryMethod == DeliveryMethod.MMS || deliveryMethod == DeliveryMethod.AUDIO_LINK
 
     fun formattedDateTime(): String {
         val dt = LocalDateTime.ofInstant(Instant.ofEpochMilli(timestamp), ZoneId.systemDefault())

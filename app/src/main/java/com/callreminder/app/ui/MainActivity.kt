@@ -1,34 +1,25 @@
 package com.callreminder.app.ui
 
-import android.Manifest
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material3.*
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.callreminder.app.data.model.ReminderSchedule
-import com.callreminder.app.ui.screens.DashboardScreen
-import com.callreminder.app.ui.screens.HistoryScreen
-import com.callreminder.app.ui.screens.PoliciesGuideScreen
-import com.callreminder.app.ui.screens.ScheduleEditSheet
-import com.callreminder.app.ui.screens.ScheduleListScreen
-import com.callreminder.app.ui.theme.*
+import com.callreminder.app.ui.components.AppBottomNavigation
+import com.callreminder.app.ui.components.AppTopBar
+import com.callreminder.app.ui.components.MainNavTab
+import com.callreminder.app.ui.screens.*
+import com.callreminder.app.ui.theme.CallReminderTheme
+import com.callreminder.app.ui.theme.WarmIvory
 import com.callreminder.app.ui.viewmodel.MainViewModel
 import com.callreminder.app.ui.viewmodel.ViewModelFactory
 
@@ -40,6 +31,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
         setContent {
             CallReminderTheme {
@@ -52,158 +44,125 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         viewModel.checkPermissions()
         viewModel.refreshSims()
+        viewModel.refreshCallActivity()
     }
 }
 
-enum class NavigationTab(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    DASHBOARD("Dashboard", Icons.Default.Dashboard),
-    SCHEDULES("Schedules", Icons.Default.Schedule),
-    HISTORY("History", Icons.Default.History),
-    POLICIES("Policies", Icons.AutoMirrored.Filled.MenuBook)
+private sealed class AppOverlay {
+    object None : AppOverlay()
+    data class CreateOrEdit(val schedule: ReminderSchedule?) : AppOverlay()
+    data class Details(val schedule: ReminderSchedule) : AppOverlay()
+    object PhoneSetup : AppOverlay()
+    object Settings : AppOverlay()
+    object DeveloperSettings : AppOverlay()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainAppScreen(viewModel: MainViewModel) {
-    var currentTab by remember { mutableStateOf(NavigationTab.DASHBOARD) }
-    var editingSchedule by remember { mutableStateOf<ReminderSchedule?>(null) }
-    var isSheetOpen by remember { mutableStateOf(false) }
+    var currentTab by remember { mutableStateOf(MainNavTab.HOME) }
+    var overlay by remember { mutableStateOf<AppOverlay>(AppOverlay.None) }
+    val activeSchedule by viewModel.activeScheduleNow.collectAsState()
 
-    val availableSims by viewModel.availableSims.collectAsState()
-
-    // Permission launcher for required telephony runtime permissions
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        viewModel.checkPermissions()
-        viewModel.refreshSims()
-    }
-
-    fun requestPermissions() {
-        val permissions = mutableListOf(
-            Manifest.permission.READ_PHONE_STATE,
-            Manifest.permission.READ_CALL_LOG,
-            Manifest.permission.SEND_SMS
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+    when (val activeOverlay = overlay) {
+        is AppOverlay.CreateOrEdit -> {
+            ScheduleEditSheet(
+                initialSchedule = activeOverlay.schedule,
+                viewModel = viewModel,
+                onDismiss = { overlay = AppOverlay.None },
+                onSavedNeedsSetup = { overlay = AppOverlay.PhoneSetup }
+            )
         }
-        permissionLauncher.launch(permissions.toTypedArray())
-    }
 
-    Scaffold(
-        containerColor = DeepNavyBlack,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "CallReminder",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = TextPrimaryWhite
+        is AppOverlay.Details -> {
+            val isActive = activeOverlay.schedule.id == activeSchedule?.id
+            ScheduleDetailsScreen(
+                schedule = activeOverlay.schedule,
+                isActiveNow = isActive,
+                onBack = { overlay = AppOverlay.None },
+                onEdit = { overlay = AppOverlay.CreateOrEdit(activeOverlay.schedule) },
+                onCancelOrEnd = {
+                    if (isActive) {
+                        viewModel.endActiveSession(activeOverlay.schedule.id)
+                    } else {
+                        viewModel.deleteSchedule(activeOverlay.schedule.id)
+                    }
+                    overlay = AppOverlay.None
+                }
+            )
+        }
+
+        is AppOverlay.PhoneSetup -> {
+            PhoneSetupScreen(
+                viewModel = viewModel,
+                onBack = { overlay = AppOverlay.None }
+            )
+        }
+
+        is AppOverlay.Settings -> {
+            SettingsScreen(
+                viewModel = viewModel,
+                onBack = { overlay = AppOverlay.None },
+                onOpenPhoneSetup = { overlay = AppOverlay.PhoneSetup },
+                onOpenDeveloperSettings = { overlay = AppOverlay.DeveloperSettings }
+            )
+        }
+
+        is AppOverlay.DeveloperSettings -> {
+            DeveloperSettingsScreen(
+                viewModel = viewModel,
+                onBack = { overlay = AppOverlay.Settings }
+            )
+        }
+
+        AppOverlay.None -> {
+            Scaffold(
+                containerColor = WarmIvory,
+                topBar = {
+                    AppTopBar(
+                        title = "CallReminder",
+                        onSettingsClick = { overlay = AppOverlay.Settings }
                     )
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = DeepNavyBlack,
-                    titleContentColor = TextPrimaryWhite
-                )
-            )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = DeepNavyBlack,
-                contentColor = TextSecondaryMuted,
-                tonalElevation = 0.dp
-            ) {
-                NavigationTab.values().forEach { tab ->
-                    val isSelected = currentTab == tab
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick = { currentTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = tab.icon,
-                                contentDescription = tab.label,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = tab.label,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                fontSize = 12.sp
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = AccentLavender,
-                            selectedTextColor = AccentLavender,
-                            indicatorColor = AccentPurpleContainer,
-                            unselectedIconColor = TextTertiaryDark,
-                            unselectedTextColor = TextTertiaryDark
-                        )
+                bottomBar = {
+                    AppBottomNavigation(
+                        selectedTab = currentTab,
+                        onSelectTab = { currentTab = it }
                     )
                 }
-            }
-        }
-    ) { paddingValues ->
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            color = DeepNavyBlack
-        ) {
-            when (currentTab) {
-                NavigationTab.DASHBOARD -> DashboardScreen(
-                    viewModel = viewModel,
-                    onRequestPermissions = { requestPermissions() },
-                    onNavigateToSchedules = { currentTab = NavigationTab.SCHEDULES },
-                    onNavigateToHistory = { currentTab = NavigationTab.HISTORY },
-                    onNavigateToGuide = { currentTab = NavigationTab.POLICIES },
-                    onCreateSchedule = {
-                        editingSchedule = null
-                        isSheetOpen = true
+            ) { paddingValues ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                ) {
+                    Crossfade(
+                        targetState = currentTab,
+                        animationSpec = tween(200),
+                        label = "tabTransition"
+                    ) { tab ->
+                        when (tab) {
+                            MainNavTab.HOME -> DashboardScreen(
+                                viewModel = viewModel,
+                                onCreateSchedule = { overlay = AppOverlay.CreateOrEdit(null) },
+                                onOpenScheduleDetails = { overlay = AppOverlay.Details(it) },
+                                onNavigateToSchedules = { currentTab = MainNavTab.SCHEDULES },
+                                onOpenPhoneSetup = { overlay = AppOverlay.PhoneSetup }
+                            )
+
+                            MainNavTab.SCHEDULES -> ScheduleListScreen(
+                                viewModel = viewModel,
+                                onCreateSchedule = { overlay = AppOverlay.CreateOrEdit(null) },
+                                onOpenScheduleDetails = { overlay = AppOverlay.Details(it) },
+                                onEditSchedule = { overlay = AppOverlay.CreateOrEdit(it) }
+                            )
+
+                            MainNavTab.ACTIVITY -> HistoryScreen(
+                                viewModel = viewModel
+                            )
+                        }
                     }
-                )
-
-                NavigationTab.SCHEDULES -> ScheduleListScreen(
-                    viewModel = viewModel,
-                    onCreateSchedule = {
-                        editingSchedule = null
-                        isSheetOpen = true
-                    },
-                    onEditSchedule = { schedule ->
-                        editingSchedule = schedule
-                        isSheetOpen = true
-                    }
-                )
-
-                NavigationTab.HISTORY -> HistoryScreen(
-                    viewModel = viewModel
-                )
-
-                NavigationTab.POLICIES -> PoliciesGuideScreen()
-            }
-        }
-    }
-
-    // Modal Bottom Sheet for Schedule Creation & Editing
-    if (isSheetOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { isSheetOpen = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = DarkCardSurface,
-            contentColor = TextPrimaryWhite,
-            scrimColor = DeepNavyBlack.copy(alpha = 0.75f)
-        ) {
-            ScheduleEditSheet(
-                initialSchedule = editingSchedule,
-                availableSims = availableSims,
-                onDismiss = { isSheetOpen = false },
-                onSave = { schedule ->
-                    viewModel.saveSchedule(schedule)
-                    isSheetOpen = false
                 }
-            )
+            }
         }
     }
 }

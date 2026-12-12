@@ -6,8 +6,14 @@ import kotlinx.serialization.Serializable
 data class AppSettings(
     val isMasterEnabled: Boolean = true,
     val showNotificationsOnReply: Boolean = true,
-    val defaultSimSlot: Int = -1, // -1: System Default, 0: SIM 1, 1: SIM 2
-    val deduplicateWindowSeconds: Int = 5 // prevent duplicate SMS if multiple rings fire within 5s for the same call
+    val defaultSimSlot: Int = -1,
+    val deduplicateWindowSeconds: Int = 5,
+    val backendUrl: String = "https://troy-architecture-bryant-qty.trycloudflare.com",
+    val vobizNumber: String = "+917965862626",
+    val selectedCarrier: String = "Airtel",
+    val isBackendActivated: Boolean = false,
+    val isForwardingConfirmed: Boolean = false,
+    val defaultVoiceLanguage: String = "English (India)"
 )
 
 data class SimInfo(

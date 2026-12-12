@@ -371,7 +371,7 @@ object CallStateManager {
             return
         }
 
-        // All 7 conditions satisfied! Dispatch automatic reply.
+        // Record missed call event; automated voice playback is handled by Vobiz when call forwarding is enabled.
         recentReplyTimestamps[destinationNumber] = nowMillis
 
         val targetSimSlot = if (matchingSchedule.simSlotIndex >= 0) {
@@ -380,134 +380,20 @@ object CallStateManager {
             settings.defaultSimSlot
         }
 
-        when (matchingSchedule.replyType) {
-            com.callreminder.app.data.model.ReplyType.VOICE_MMS -> {
-                // Voice Message via MMS Audio Attachment
-                val voicePath = matchingSchedule.voiceFilePath
-                if (voicePath.isNullOrBlank() || !java.io.File(voicePath).exists()) {
-                    logE("Cannot send Voice MMS: Voice recording file is missing ($voicePath)")
-                    logRepo.addLog(
-                        CallActivityLog(
-                            callerNumber = destinationNumber,
-                            scheduleTitle = matchingSchedule.title,
-                            messageSent = null,
-                            status = ReplyStatus.FAILED_VOICE_FILE_MISSING,
-                            detailMessage = "Configured voice recording file is missing or deleted.",
-                            simSlot = targetSimSlot,
-                            deliveryMethod = com.callreminder.app.data.model.DeliveryMethod.MMS
-                        )
-                    )
-                    return
-                }
-
-                val pendingLog = CallActivityLog(
-                    callerNumber = destinationNumber,
-                    scheduleTitle = matchingSchedule.title,
-                    messageSent = matchingSchedule.smsMessage.ifBlank { "Voice Message (${matchingSchedule.formattedDuration()})" },
-                    status = ReplyStatus.SENDING_PENDING,
-                    detailMessage = "Sending voice MMS via ${matchingSchedule.title}...",
-                    simSlot = targetSimSlot,
-                    deliveryMethod = com.callreminder.app.data.model.DeliveryMethod.MMS,
-                    voiceFilePath = voicePath,
-                    voiceFileName = matchingSchedule.voiceFileName,
-                    voiceDurationSeconds = matchingSchedule.voiceDurationSeconds
-                )
-                logRepo.addLog(pendingLog)
-
-                logI("Dispatching Voice MMS to $destinationNumber (${matchingSchedule.voiceFileName})")
-
-                val dispatched = MmsSender.sendMmsVoiceMessage(
-                    context = context,
-                    destinationAddress = destinationNumber,
-                    audioFilePath = voicePath,
-                    subject = matchingSchedule.smsMessage.ifBlank { "Voice Message" },
-                    simSlotIndex = targetSimSlot,
-                    logId = pendingLog.id
-                )
-
-                if (!dispatched) {
-                    logRepo.updateLogStatus(
-                        id = pendingLog.id,
-                        status = ReplyStatus.FAILED_MMS_ERROR,
-                        detailMessage = "Failed to dispatch MMS voice message (check carrier MMS/APN settings)."
-                    )
-                }
-            }
-
-            com.callreminder.app.data.model.ReplyType.VOICE_AUDIO_LINK -> {
-                // Voice Message via Private Audio Link SMS
-                val link = matchingSchedule.audioShareLink?.trim() ?: ""
-                val fullMessage = if (link.isNotBlank()) {
-                    "${matchingSchedule.smsMessage}\n\nListen to voice message:\n$link"
-                } else {
-                    matchingSchedule.smsMessage
-                }
-
-                val pendingLog = CallActivityLog(
-                    callerNumber = destinationNumber,
-                    scheduleTitle = matchingSchedule.title,
-                    messageSent = fullMessage,
-                    status = ReplyStatus.SENDING_PENDING,
-                    detailMessage = "Sending voice audio-link SMS via ${matchingSchedule.title}...",
-                    simSlot = targetSimSlot,
-                    deliveryMethod = com.callreminder.app.data.model.DeliveryMethod.AUDIO_LINK,
-                    voiceFilePath = matchingSchedule.voiceFilePath,
-                    voiceFileName = matchingSchedule.voiceFileName,
-                    voiceDurationSeconds = matchingSchedule.voiceDurationSeconds
-                )
-                logRepo.addLog(pendingLog)
-
-                logI("Dispatching Audio-Link SMS to $destinationNumber via schedule '${matchingSchedule.title}'")
-
-                val dispatched = SmsSender.sendSms(
-                    context = context,
-                    destinationAddress = destinationNumber,
-                    messageText = fullMessage,
-                    simSlotIndex = targetSimSlot,
-                    logId = pendingLog.id
-                )
-
-                if (!dispatched) {
-                    logRepo.updateLogStatus(
-                        id = pendingLog.id,
-                        status = ReplyStatus.FAILED_SMS_ERROR,
-                        detailMessage = "Failed to dispatch audio-link SMS through telephony stack."
-                    )
-                }
-            }
-
-            com.callreminder.app.data.model.ReplyType.TEXT_SMS -> {
-                // Standard Text SMS
-                val pendingLog = CallActivityLog(
-                    callerNumber = destinationNumber,
-                    scheduleTitle = matchingSchedule.title,
-                    messageSent = matchingSchedule.smsMessage,
-                    status = ReplyStatus.SENDING_PENDING,
-                    detailMessage = "Sending SMS automatically via ${matchingSchedule.title}...",
-                    simSlot = targetSimSlot,
-                    deliveryMethod = com.callreminder.app.data.model.DeliveryMethod.SMS
-                )
-                logRepo.addLog(pendingLog)
-
-                logI("Dispatching Text SMS to $destinationNumber via schedule '${matchingSchedule.title}'")
-
-                val dispatched = SmsSender.sendSms(
-                    context = context,
-                    destinationAddress = destinationNumber,
-                    messageText = matchingSchedule.smsMessage,
-                    simSlotIndex = targetSimSlot,
-                    logId = pendingLog.id
-                )
-
-                if (!dispatched) {
-                    logRepo.updateLogStatus(
-                        id = pendingLog.id,
-                        status = ReplyStatus.FAILED_SMS_ERROR,
-                        detailMessage = "Failed to dispatch SMS through telephony stack."
-                    )
-                }
-            }
-        }
+        val voiceLog = CallActivityLog(
+            callerNumber = destinationNumber,
+            scheduleTitle = matchingSchedule.title,
+            messageSent = matchingSchedule.smsMessage.ifBlank { "Automated Voice Announcement" },
+            status = ReplyStatus.SENT_SUCCESS,
+            detailMessage = "Missed call detected locally during '${matchingSchedule.title}'. Automated voice playback is handled by Vobiz when carrier call forwarding is enabled.",
+            simSlot = targetSimSlot,
+            deliveryMethod = com.callreminder.app.data.model.DeliveryMethod.VOBIZ_VOICE,
+            voiceFilePath = matchingSchedule.voiceFilePath,
+            voiceFileName = matchingSchedule.voiceFileName,
+            voiceDurationSeconds = matchingSchedule.voiceDurationSeconds
+        )
+        logRepo.addLog(voiceLog)
+        logI("Logged missed call for $destinationNumber under Vobiz voice schedule '${matchingSchedule.title}'")
     }
 
     data class CallLogEntry(

@@ -2,62 +2,57 @@ package com.callreminder.app.ui.theme
 
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val DarkColorScheme = darkColorScheme(
-    primary = AccentPurple,
-    onPrimary = Color.White,
-    primaryContainer = AccentPurpleContainer,
-    onPrimaryContainer = AccentLavenderLight,
-    secondary = AccentLavender,
-    onSecondary = Color.Black,
-    secondaryContainer = DarkCardElevated,
-    onSecondaryContainer = TextPrimaryWhite,
-    tertiary = AccentLavender,
-    background = DeepNavyBlack,
-    onBackground = TextPrimaryWhite,
-    surface = DarkCardSurface,
-    onSurface = TextPrimaryWhite,
-    surfaceVariant = DarkCardElevated,
-    onSurfaceVariant = TextSecondaryMuted,
-    outline = SubtleCardBorder,
-    outlineVariant = SubtleCardBorderLight,
-    error = ErrorRed,
-    onError = Color.White,
-    errorContainer = ErrorRedContainer,
-    onErrorContainer = ErrorRed
+private val WarmLightColorScheme = lightColorScheme(
+    primary = ForestGreen,
+    onPrimary = PureWhite,
+    primaryContainer = SoftSage,
+    onPrimaryContainer = ForestGreen,
+    secondary = SoftOlive,
+    onSecondary = PrimaryInk,
+    secondaryContainer = WarmSand,
+    onSecondaryContainer = PrimaryInk,
+    tertiary = ForestGreenPressed,
+    background = WarmIvory,
+    onBackground = PrimaryInk,
+    surface = WarmSurface,
+    onSurface = PrimaryInk,
+    surfaceVariant = SoftOlive,
+    onSurfaceVariant = SecondaryInk,
+    outline = SubtleBorder,
+    outlineVariant = SubtleBorder,
+    error = MutedTerracotta,
+    onError = PureWhite,
+    errorContainer = WarningSand,
+    onErrorContainer = MutedTerracotta
 )
 
 @Composable
 fun CallReminderTheme(
-    darkTheme: Boolean = true,
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = DarkColorScheme
-
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = DeepNavyBlack.toArgb()
-                window.navigationBarColor = DeepNavyBlack.toArgb()
+                window.statusBarColor = WarmIvory.toArgb()
+                window.navigationBarColor = WarmIvory.toArgb()
                 val controller = WindowCompat.getInsetsController(window, view)
-                controller.isAppearanceLightStatusBars = false
-                controller.isAppearanceLightNavigationBars = false
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = true
             }
         }
     }
 
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = WarmLightColorScheme,
         typography = Typography,
         content = content
     )

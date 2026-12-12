@@ -8,6 +8,7 @@ import java.util.UUID
 
 @Serializable
 enum class ReplyType {
+    VOBIZ_VOICE,
     TEXT_SMS,
     VOICE_MMS,
     VOICE_AUDIO_LINK
@@ -22,14 +23,21 @@ data class ReminderSchedule(
     val startMinute: Int = 0,
     val endHour: Int = 17,
     val endMinute: Int = 0,
+    val startDate: String = "",
+    val endDate: String = "",
     val activeDays: List<Int> = listOf(1, 2, 3, 4, 5), // 1=Monday .. 7=Sunday (ISO-8601 DayOfWeek.value)
     val isEnabled: Boolean = true,
     val simSlotIndex: Int = -1, // -1 = System Default SIM, 0 = SIM 1, 1 = SIM 2
-    val replyType: ReplyType = ReplyType.TEXT_SMS,
+    val simCarrier: String = "Airtel",
+    val vobizNumber: String = "",
+    val replyType: ReplyType = ReplyType.VOBIZ_VOICE,
     val voiceFilePath: String? = null,
     val voiceFileName: String? = null,
     val voiceDurationSeconds: Int = 0,
-    val audioShareLink: String? = null
+    val audioShareLink: String? = null,
+    val remoteAudioFilename: String? = null,
+    val activityCategory: String = "Custom",
+    val generatedMessageText: String? = null
 ) {
     val startTime: LocalTime
         get() = LocalTime.of(startHour, startMinute)
@@ -38,7 +46,7 @@ data class ReminderSchedule(
         get() = LocalTime.of(endHour, endMinute)
 
     val isVoice: Boolean
-        get() = replyType == ReplyType.VOICE_MMS || replyType == ReplyType.VOICE_AUDIO_LINK
+        get() = replyType == ReplyType.VOBIZ_VOICE || replyType == ReplyType.VOICE_MMS || replyType == ReplyType.VOICE_AUDIO_LINK
 
     /**
      * Determines whether this schedule is active for a given LocalDateTime.
