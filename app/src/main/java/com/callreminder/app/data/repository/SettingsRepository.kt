@@ -29,7 +29,7 @@ class SettingsRepository(private val context: Context) {
             showNotificationsOnReply = preferences[KEY_SHOW_NOTIFICATIONS] ?: true,
             defaultSimSlot = preferences[KEY_DEFAULT_SIM] ?: -1,
             deduplicateWindowSeconds = preferences[KEY_DEDUPLICATE_SECONDS] ?: 5,
-            backendUrl = preferences[KEY_BACKEND_URL] ?: "https://troy-architecture-bryant-qty.trycloudflare.com",
+            backendUrl = preferences[KEY_BACKEND_URL] ?: "https://callreminder-50dj.onrender.com",
             vobizNumber = preferences[KEY_VOBIZ_NUMBER] ?: "+917965862626",
             selectedCarrier = preferences[KEY_SELECTED_CARRIER] ?: "Airtel",
             isBackendActivated = preferences[KEY_BACKEND_ACTIVATED] ?: false,

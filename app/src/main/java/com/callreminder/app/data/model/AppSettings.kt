@@ -8,7 +8,7 @@ data class AppSettings(
     val showNotificationsOnReply: Boolean = true,
     val defaultSimSlot: Int = -1,
     val deduplicateWindowSeconds: Int = 5,
-    val backendUrl: String = "https://troy-architecture-bryant-qty.trycloudflare.com",
+    val backendUrl: String = "https://callreminder-50dj.onrender.com",
     val vobizNumber: String = "+917965862626",
     val selectedCarrier: String = "Airtel",
     val isBackendActivated: Boolean = false,
