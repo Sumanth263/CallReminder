@@ -32,9 +32,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
@@ -345,16 +348,19 @@ class MainViewModel(
     }
 
     private fun buildBackendPayload(schedule: ReminderSchedule, isActivated: Boolean?): BackendSchedulePayload {
-        val today = LocalDate.now().toString()
-        val startDate = schedule.startDate.ifBlank { today }
-        val endDate = schedule.endDate.ifBlank { today }
-        val startTime = LocalTime.of(schedule.startHour, schedule.startMinute).format(DateTimeFormatter.ofPattern("HH:mm"))
-        val endTime = LocalTime.of(schedule.endHour, schedule.endMinute).format(DateTimeFormatter.ofPattern("HH:mm"))
+        val today = LocalDate.now()
+        val startDate = runCatching { LocalDate.parse(schedule.startDate) }.getOrDefault(today)
+        val endDate = runCatching { LocalDate.parse(schedule.endDate) }.getOrDefault(today)
+        val offset = ZoneId.systemDefault().rules.getOffset(Instant.now())
+        val startIso = OffsetDateTime.of(startDate, LocalTime.of(schedule.startHour, schedule.startMinute), offset)
+            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
+        val endIso = OffsetDateTime.of(endDate, LocalTime.of(schedule.endHour, schedule.endMinute), offset)
+            .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
         return BackendSchedulePayload(
             activityName = schedule.title,
-            startDateTime = "${startDate}T${startTime}:00",
-            endDateTime = "${endDate}T${endTime}:00",
+            startDateTime = startIso,
+            endDateTime = endIso,
             messageText = schedule.smsMessage,
             simCarrier = settings.value.selectedCarrier,
             vobizNumber = settings.value.vobizNumber,

@@ -145,15 +145,25 @@ function getPublicBaseUrl(req) {
   return `${proto}://${host}`;
 }
 
+function parseScheduleDate(dateStr) {
+  if (!dateStr) return null;
+  const hasZone = /([zZ]|[+-]\d{2}:\d{2})$/.test(dateStr.trim());
+  const normalized = hasZone
+    ? dateStr.trim()
+    : `${dateStr.trim()}${process.env.DEFAULT_TIMEZONE_OFFSET || '+05:30'}`;
+  const d = new Date(normalized);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
 function isScheduleActiveNow(store, now = new Date()) {
   if (!store.isActivated) return false;
   const { startDateTime, endDateTime } = store.schedule || {};
   if (!startDateTime || !endDateTime) {
     return true;
   }
-  const start = new Date(startDateTime);
-  const end = new Date(endDateTime);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  const start = parseScheduleDate(startDateTime);
+  const end = parseScheduleDate(endDateTime);
+  if (!start || !end) {
     return true;
   }
   return now >= start && now <= end;
